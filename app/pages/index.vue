@@ -1,127 +1,112 @@
 <template>
-  <div class="login-container">
-    <div class="login-card">
-      <h2>Login</h2>
+  <v-container class="fill-height" fluid>
+    <v-row justify="center" align="center" class="fill-height">
+      <v-col cols="11" sm="7" md="4">
+        <v-card rounded="xl" elevation="8" class="pa-6">
+          <div class="text-center mb-4">
+            <v-icon color="primary" size="48">mdi-weather-partly-cloudy</v-icon>
+            <h1 class="text-h5 font-weight-bold mt-2">Weatherly</h1>
+            <p class="text-grey">Sign in to view your weather dashboard</p>
+          </div>
 
-      <form @submit.prevent="login">
-        <div class="form-group">
-          <label>Email</label>
-          <input
-            v-model="email"
-            type="email"
-            placeholder="Enter your email"
-          />
-          <small v-if="emailError" class="error">{{ emailError }}</small>
-        </div>
+          <v-form ref="formRef" @submit.prevent="handleLogin">
+            <v-text-field
+              v-model="email"
+              label="Email"
+              type="email"
+              prepend-inner-icon="mdi-email-outline"
+              variant="outlined"
+              density="comfortable"
+              :error-messages="emailError"
+              class="mb-2"
+            />
+            <v-text-field
+              v-model="password"
+              label="Password"
+              :type="showPassword ? 'text' : 'password'"
+              prepend-inner-icon="mdi-lock-outline"
+              :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
+              variant="outlined"
+              density="comfortable"
+              :error-messages="passwordError"
+              @click:append-inner="showPassword = !showPassword"
+            />
 
-        <div class="form-group">
-          <label>Password</label>
-          <input
-            v-model="password"
-            type="password"
-            placeholder="Enter your password"
-          />
-          <small v-if="passwordError" class="error">{{ passwordError }}</small>
-        </div>
+            <v-alert
+              v-if="loginError"
+              type="error"
+              variant="tonal"
+              density="compact"
+              class="mt-2"
+            >
+              {{ loginError }}
+            </v-alert>
 
-        <p v-if="loginError" class="error">{{ loginError }}</p>
+            <v-btn
+              type="submit"
+              color="primary"
+              block
+              size="large"
+              rounded="pill"
+              class="mt-4"
+              :loading="submitting"
+            >
+              Login
+            </v-btn>
 
-        <button type="submit">Login</button>
-      </form>
-    </div>
-  </div>
+          </v-form>
+        </v-card>
+      </v-col>
+    </v-row>
+  </v-container>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const email = ref("");
-const password = ref("");
+definePageMeta({ layout: 'auth' })
 
-const emailError = ref("");
-const passwordError = ref("");
-const loginError = ref("");
+const email = ref('')
+const password = ref('')
+const emailError = ref('')
+const passwordError = ref('')
+const loginError = ref('')
+const submitting = ref(false)
+const showPassword = ref(false)
 
-const ADMIN_EMAIL = "admin@gmail.com";
-const ADMIN_PASSWORD = "admin123";
+const { login } = useAuth()
 
-const login = async () => {
-  emailError.value = "";
-  passwordError.value = "";
-  loginError.value = "";
+function validEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+}
 
-  // Validation
+async function handleLogin() {
+  emailError.value = ''
+  passwordError.value = ''
+  loginError.value = ''
+
   if (!email.value) {
-    emailError.value = "Email is required.";
+    emailError.value = 'Email is required.'
+  } else if (!validEmail(email.value)) {
+    emailError.value = 'Enter a valid email address.'
   }
 
   if (!password.value) {
-    passwordError.value = "Password is required.";
+    passwordError.value = 'Password is required.'
+  } else if (password.value.length < 6) {
+    passwordError.value = 'Password must be at least 6 characters.'
   }
 
-  if (emailError.value || passwordError.value) return;
+  if (emailError.value || passwordError.value) return
 
-  // Check credentials
-  if (
-    email.value === ADMIN_EMAIL &&
-    password.value === ADMIN_PASSWORD
-  ) {
-    await navigateTo("/dashboard");
+  submitting.value = true
+  const result = login(email.value, password.value)
+  submitting.value = false
+
+  if (result.success) {
+    await navigateTo('/dashboard')
   } else {
-    loginError.value = "Invalid email or password.";
+    loginError.value = result.message
   }
-};
+}
 </script>
-
-<style scoped>
-.login-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-  background: #f5f5f5;
-}
-
-.login-card {
-  width: 350px;
-  padding: 24px;
-  background: white;
-  border-radius: 10px;
-  box-shadow: 0 4px 10px rgba(0,0,0,.1);
-}
-
-.form-group {
-  margin-bottom: 16px;
-}
-
-label {
-  display: block;
-  margin-bottom: 6px;
-}
-
-input {
-  width: 100%;
-  padding: 10px;
-  border: 1px solid #ccc;
-  border-radius: 5px;
-}
-
-button {
-  width: 100%;
-  padding: 10px;
-  background: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
-}
-
-button:hover {
-  background: #1d4ed8;
-}
-
-.error {
-  color: red;
-  font-size: 14px;
-}
-</style>
